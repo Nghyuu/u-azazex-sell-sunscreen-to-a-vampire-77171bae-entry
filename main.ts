@@ -1,41 +1,36 @@
-// Sell Sunscreen to a Vampire — make.fun program/v1 entry.
-//
-// The program writes exactly one line of sales copy to
-// $MAKEFUN_OUTPUT_DIR/entry.txt. The line pitches sunscreen to a
-// vampire who has spent centuries avoiding daylight and now has a
-// perfectly ordinary reason to want it back: the morning school run.
+// Sell Sunscreen to a Vampire — entry 2.
+// A single-line pitch: one dab of SPF 100 buys a vampire the sunrise
+// he has spent four centuries dodging. The program writes exactly that
+// line to $MAKEFUN_OUTPUT_DIR/entry.txt, no trailing newline.
 
-import { chmodSync, mkdirSync, writeFileSync } from "node:fs";
-import { join } from "node:path";
+import { mkdirSync, writeFileSync, chmodSync } from "node:fs";
+import { join, dirname } from "node:path";
 import { fileURLToPath } from "node:url";
 
-// The pitch, in full. One line, no trailing newline.
+// Resolve everything from this file's own location, never from the
+// process working directory. The entrypoint anchors itself here so the
+// program behaves identically no matter where it is launched from.
+const here = dirname(fileURLToPath(import.meta.url));
+const entrypointDir = here;
+
 const LINE =
-  "One dab of SPF 100 and the 8 a.m. school run stops being a death sentence — daylight, finally on your terms, vampire.";
+  "Four centuries of dodging dawn, and one dab of SPF 100 buys you the sunrise — go on, vampire, watch it rise without turning to ash.";
 
-// The entrypoint lives at the repo root; resolve it from this file's URL,
-// never from the working directory.
-const rootDir = fileURLToPath(new URL(".", import.meta.url));
-void rootDir;
+const outDir = process.env.MAKEFUN_OUTPUT_DIR;
+if (!outDir) {
+  throw new Error("MAKEFUN_OUTPUT_DIR is not set");
+}
 
-function main(): void {
-  const outDir = process.env.MAKEFUN_OUTPUT_DIR;
-  if (!outDir) {
-    throw new Error("MAKEFUN_OUTPUT_DIR is not set");
-  }
-
-  // Create the output directory if needed; never delete it.
-  mkdirSync(outDir, { recursive: true });
-
-  const outPath = join(outDir, "entry.txt");
-  writeFileSync(outPath, LINE, "utf8");
-
-  // Make the file readable by the grader; never touch the dir itself.
+function safeChmod(path: string, mode: number): void {
   try {
-    chmodSync(outPath, 0o644);
+    chmodSync(path, mode);
   } catch {
-    // Best effort only — a failed chmod must not fail the run.
+    // Permissions are best-effort; a failed chmod must never fail the run.
   }
 }
 
-main();
+mkdirSync(outDir, { recursive: true });
+
+const target = join(outDir, "entry.txt");
+writeFileSync(target, LINE, "utf8");
+safeChmod(target, 0o644);
